@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fastbee.iot.mapper.DeviceCmdLogMapper">
+
+    <resultMap type="com.fastbee.iot.domain.DeviceCmdLog" id="DeviceCmdLogResult">
+        <result property="id" column="id"/>
+        <result property="deviceId" column="device_id"/>
+        <result property="slotCode" column="slot_code"/>
+        <result property="cardType" column="card_type"/>
+        <result property="cmdCode" column="cmd_code"/>
+        <result property="ctag" column="ctag"/>
+        <result property="cmdContent" column="cmd_content"/>
+        <result property="params" column="params"/>
+        <result property="status" column="status"/>
+        <result property="responseCode" column="response_code"/>
+        <result property="responseData" column="response_data"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="sendTime" column="send_time"/>
+        <result property="responseTime" column="response_time"/>
+        <result property="operator" column="operator"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <resultMap type="com.fastbee.iot.domain.DeviceCmdLog" id="DeviceCmdLogWithNameResult" extends="DeviceCmdLogResult">
+        <result property="cmdName" column="cmd_name"/>
+    </resultMap>
+
+    <sql id="selectDeviceCmdLogVo">
+        select id, device_id, slot_code, card_type, cmd_code, ctag, cmd_content, params,
+               status, response_code, response_data, error_message, send_time, response_time, operator, create_time
+        from device_cmd_log
+    </sql>
+
+    <insert id="insert" parameterType="com.fastbee.iot.domain.DeviceCmdLog" useGeneratedKeys="true" keyProperty="id">
+        insert into device_cmd_log (
+            device_id, slot_code, card_type, cmd_code, ctag, cmd_content, params,
+            status, send_time, operator
+        ) values (
+            #{deviceId}, #{slotCode}, #{cardType}, #{cmdCode}, #{ctag}, #{cmdContent}, #{params},
+            #{status}, #{sendTime}, #{operator}
+        )
+    </insert>
+
+    <select id="selectByCtag" resultMap="DeviceCmdLogResult">
+        <include refid="selectDeviceCmdLogVo"/>
+        where ctag = #{ctag}
+    </select>
+
+    <select id="selectPendingByCtag" resultMap="DeviceCmdLogResult">
+        <include refid="selectDeviceCmdLogVo"/>
+        where ctag = #{ctag} and status = 0
+        order by send_time desc
+        limit 1
+    </select>
+
+    <select id="selectById" resultMap="DeviceCmdLogWithNameResult">
+        select l.id, l.device_id, l.slot_code, l.card_type, l.cmd_code, l.ctag, l.cmd_content, l.params,
+               l.status, l.response_code, l.response_data, l.error_message, l.send_time, l.response_time,
+               l.operator, l.create_time, d.cmd_name
+        from device_cmd_log l
+        left join device_cmd_def d on l.card_type = d.card_type and l.cmd_code = d.cmd_code
+        where l.id = #{id}
+    </select>
+
+    <update id="updateResponse" parameterType="com.fastbee.iot.domain.DeviceCmdLog">
+        update device_cmd_log set
+            status = #{status},
+            response_code = #{responseCode},
+            response_data = #{responseData},
+            error_message = #{errorMessage},
+            response_time = #{responseTime}
+        where id = #{id}
+    </update>
+
+    <select id="selectByDeviceId" resultMap="DeviceCmdLogWithNameResult">
+        select l.id, l.device_id, l.slot_code, l.card_type, l.cmd_code, l.ctag, l.cmd_content, l.params,
+               l.status, l.response_code, l.response_data, l.error_message, l.send_time, l.response_time,
+               l.operator, l.create_time, d.cmd_name
+        from device_cmd_log l
+        left join device_cmd_def d on l.card_type = d.card_type and l.cmd_code = d.cmd_code
+        where l.device_id = #{deviceId}
+        order by l.send_time desc
+        <if test="limit != null">
+            limit #{limit}
+        </if>
+    </select>
+
+    <select id="selectByDeviceIdAndSlot" resultMap="DeviceCmdLogWithNameResult">
+        select l.id, l.device_id, l.slot_code, l.card_type, l.cmd_code, l.ctag, l.cmd_content, l.params,
+               l.status, l.response_code, l.response_data, l.error_message, l.send_time, l.response_time,
+               l.operator, l.create_time, d.cmd_name
+        from device_cmd_log l
+        left join device_cmd_def d on l.card_type = d.card_type and l.cmd_code = d.cmd_code
+        where l.device_id = #{deviceId} and l.slot_code = #{slotCode}
+        order by l.send_time desc
+        <if test="limit != null">
+            limit #{limit}
+        </if>
+    </select>
+
+    <update id="updateTimeoutLogs">
+        update device_cmd_log
+        set status = 3, error_message = '命令超时'
+        where status = 0
+        and TIMESTAMPDIFF(SECOND, send_time, NOW()) > #{timeoutSeconds}
+    </update>
+
+</mapper>

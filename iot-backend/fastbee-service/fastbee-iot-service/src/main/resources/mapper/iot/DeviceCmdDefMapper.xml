@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fastbee.iot.mapper.DeviceCmdDefMapper">
+
+    <resultMap type="com.fastbee.iot.domain.DeviceCmdDef" id="DeviceCmdDefResult">
+        <result property="id" column="id"/>
+        <result property="cardType" column="card_type"/>
+        <result property="cardTypeName" column="card_type_name"/>
+        <result property="cmdCode" column="cmd_code"/>
+        <result property="cmdName" column="cmd_name"/>
+        <result property="cmdTemplate" column="cmd_template"/>
+        <result property="paramDefs" column="param_defs"/>
+        <result property="description" column="description"/>
+        <result property="enabled" column="enabled"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="ctag" column="ctag"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectDeviceCmdDefVo">
+        select id, card_type, card_type_name, cmd_code, cmd_name, cmd_template, param_defs,
+               description, enabled, sort_order, ctag, create_time, update_time
+        from device_cmd_def
+    </sql>
+
+    <select id="selectByCardType" resultMap="DeviceCmdDefResult">
+        <include refid="selectDeviceCmdDefVo"/>
+        where card_type = #{cardType} and enabled = 1
+        order by sort_order asc
+    </select>
+
+    <select id="selectByCardTypeAndCmdCode" resultMap="DeviceCmdDefResult">
+        <include refid="selectDeviceCmdDefVo"/>
+        where card_type = #{cardType} and cmd_code = #{cmdCode} and enabled = 1
+    </select>
+
+    <select id="selectAllEnabled" resultMap="DeviceCmdDefResult">
+        <include refid="selectDeviceCmdDefVo"/>
+        where enabled = 1
+        order by card_type asc, sort_order asc
+    </select>
+
+    <select id="selectById" resultMap="DeviceCmdDefResult">
+        <include refid="selectDeviceCmdDefVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectAllCardTypes" resultType="java.lang.String">
+        select distinct card_type from device_cmd_def where enabled = 1 order by card_type
+    </select>
+
+    <select id="selectByCtag" resultMap="DeviceCmdDefResult">
+        <include refid="selectDeviceCmdDefVo"/>
+        where ctag = #{ctag} and enabled = 1
+    </select>
+
+</mapper>
